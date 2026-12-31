@@ -1,7 +1,7 @@
 {
   "domain": "haus_ems",
   "name": "EMS",
-  "after_dependencies": ["sun"],
+  "after_dependencies": ["recorder", "sun"],
   "codeowners": ["@S4tefan"],
   "config_flow": true,
   "dependencies": ["frontend", "http", "panel_custom", "websocket_api"],
@@ -11,5 +11,5 @@
   "issue_tracker": "https://github.com/S4tefan/Home-EMS-/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "4.0.0"
+  "version": "4.0.1"
 }

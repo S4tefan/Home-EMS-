@@ -8,7 +8,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
-from . import core
+from . import core, history
 from .const import KEEP_DAYS, KEEP_FINE, STALE_SECONDS
 from .control import Planner
 from .sources import Getter, is_on, kwh, number, price, watts
@@ -29,6 +29,16 @@ def _round(v: Any, n: int = 4) -> Any:
     if isinstance(v, (list, tuple)):
         return [_round(x, n) for x in v]
     return v
+
+
+def long_term(days: list[dict]) -> list[dict]:
+    """Langzeitspeicher: Ältere Tage werden zu einer Tagessumme zusammengefasst, gelöscht wird nichts."""
+    for d in days[:-KEEP_DAYS]:
+        if len(d["h"]) > 1:
+            x: dict[str, Any] = {k: sum(h.get(k, 0) for h in d["h"]) for k in (*_SUM, "b", "s", "w")}
+            x["dev"] = {i: sum(h["dev"].get(i, 0) for h in d["h"]) for i in {i for h in d["h"] for i in h["dev"]}}
+            d["h"] = [_round(x)]
+    return days
 
 
 class Engine:
@@ -59,7 +69,9 @@ class Engine:
         self.steady = False  # genug gültige Messwerte zum Schalten
         self._bad: datetime | None = None
         self._soc = 50.0
-        self._fix = [1, 1]  # erkannte Vorzeichen von Netz und Akku, falls sie verkehrt eingestellt sind
+        self.filled: list[str] = run.get("filled") or []  # Sensoren, deren ganzer Verlauf schon übernommen ist
+        sign = run.get("sign") or {}
+        self._fix = sign["fix"] if sign.get("for") == self._sign_key() else [1, 1]  # erkannte Vorzeichen von Netz und Akku, falls sie verkehrt eingestellt sind
         self._sign = 0  # so oft passten die eingestellten Vorzeichen nicht
         self._good = 0
         self.info: dict[str, dict] = {}
@@ -124,6 +136,47 @@ class Engine:
             loss = max(0.0, balance - use)
         return {"valid": not self.problems, "test": test, "grid": grid, "pv": pv, "bat": bat, "soc": soc, "dev": dev,
                 "use": use, "loss": loss, "hasBat": bat_dev is not None}
+
+    def _sign_key(self) -> list:
+        """Wofür die erkannten Vorzeichen gelten."""
+        s = self.cfg["sensors"]
+        return [s["grid"], s["bat"], self.cfg["signs"]["grid"], self.cfg["signs"]["bat"]]
+
+    def fill(self, fine: history.Rows, coarse: history.Rows, now: datetime) -> int:
+        """Lücken aus dem Verlauf füllen: `fine` in 5 Minuten für die letzten Tage, `coarse` in Stunden davor. Liefert die Zahl der geänderten Tage."""
+        if (got := history.signs(fine, self.cfg)) is not None:
+            self._fix = got
+        first = min((t.strftime("%Y-%m-%d") for t in fine.get(self.cfg["sensors"]["grid"], {})), default="9999")
+        cost = []
+        for kind in ("buy", "feed"):
+            now_, e = self._tariff(kind), self.cfg["price"][kind + "Sensor"]
+            state = self.get(e) if e else None
+            unit = (price(state) or 0) / number(state) if state is not None and number(state) else 0
+            cost.append(lambda t, old=fine.get(e, {}) | coarse.get(e, {}), unit=unit, now_=now_: old[t] * unit if unit and t in old else now_)
+        both = {**{d: x for d, x in history.rebuild(coarse, 60, self.cfg, (cost[0], cost[1]), self._fix, empty_day).items() if d <= first},
+                **{d: x for d, x in history.rebuild(fine, 5, self.cfg, (cost[0], cost[1]), self._fix, empty_day).items() if d > first or not coarse}}
+        have, count, today = {d["date"]: d for d in self.days}, 0, now.strftime("%Y-%m-%d")
+        for date, new in sorted(both.items()):
+            if date == today:
+                if self.today is not None and self.today["date"] == today:
+                    count += history.merge(self.today, self.s, new, False)
+                continue
+            if date > today or sum(new["n"]) < 60:
+                continue
+            day = have.get(date) or {k: v for k, v in empty_day(date).items() if k != "q"}
+            if len(day["h"]) < 24:
+                continue  # schon im Langzeitspeicher
+            old = self.fine.get(date) or {"s": [None] * 288, "q": [0.0] * 96}
+            s = list(old["s"])
+            if history.merge(day, s, new, True):
+                count += 1
+                have[date] = _round(day)
+                if any(s):
+                    self.fine[date] = _round({"s": s, "q": [max(a, b) for a, b in zip(old["q"], new["day"]["q"], strict=True)]}, 3)
+        self.days = long_term([have[d] for d in sorted(have)])
+        for old_ in sorted(self.fine)[:-KEEP_FINE]:
+            del self.fine[old_]
+        return count
 
     def reset_signs(self) -> None:
         """Nach geänderten Messwerten neu prüfen."""
@@ -251,7 +304,7 @@ class Engine:
             self.fine[day["date"]] = _round({"s": self.s, "q": day["q"]}, 3)
             for old in sorted(self.fine)[:-KEEP_FINE]:
                 del self.fine[old]
-            self.days = [*(d for d in self.days if d["date"] != day["date"]), _round({k: v for k, v in day.items() if k != "q"})][-KEEP_DAYS:]
+            self.days = long_term([*(d for d in self.days if d["date"] != day["date"]), _round({k: v for k, v in day.items() if k != "q"})])
         self.day_done = True
 
     def _free(self, m: dict, mine: list[dict]) -> float:
@@ -365,7 +418,7 @@ class Engine:
     # --- Speichern ---------------------------------------------------------------
 
     def save_run(self) -> dict[str, Any]:
-        return _round({"today": self.today, "s": self.s, "keep": self.keep, "count": self.count, "quarter": self.quarter}, 5)
+        return _round({"today": self.today, "s": self.s, "filled": self.filled, "sign": {"for": self._sign_key(), "fix": self._fix}, "keep": self.keep, "count": self.count, "quarter": self.quarter}, 5)
 
     def save_days(self) -> dict[str, Any]:
         return {"days": self.days}

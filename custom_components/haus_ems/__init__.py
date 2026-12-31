@@ -15,15 +15,16 @@ from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HassJob, HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
-from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.event import async_track_time_change, async_track_time_interval
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN, STEP_SECONDS, TITLE, VERSION
+from .const import DOMAIN, KEEP_DAYS, STEP_SECONDS, TITLE, VERSION
 from .control import Switcher
 from .engine import Engine
+from .history import sources
 from .settings import normalize
 from .websocket import async_register_commands
 
@@ -117,6 +118,34 @@ class Runtime:
         for send in list(self.listeners):
             send(event)
 
+    async def async_fill(self, _: datetime | None = None) -> None:
+        """Lücken in der Statistik aus dem Verlauf von Home Assistant füllen. Beim ersten Mal alles, danach die letzten Tage."""
+        engine = self.engine
+        assert engine is not None
+        grid, ids = engine.cfg["sensors"]["grid"], sources(engine.cfg)
+        if not grid or grid.startswith("input_number.") or "recorder" not in self.hass.config.components:
+            return
+        try:
+            from homeassistant.components.recorder.statistics import statistics_during_period  # noqa: PLC0415
+            from homeassistant.helpers.recorder import get_instance  # noqa: PLC0415
+
+            async def read(days: int, period: str) -> dict[str, dict[datetime, float]]:
+                raw = await get_instance(self.hass).async_add_executor_job(
+                    statistics_during_period, self.hass, dt_util.start_of_local_day() - timedelta(days=days), None, set(ids), period, {"power": "W"}, {"mean"})
+                return {e: {dt_util.as_local(dt_util.utc_from_timestamp(r["start"])): r["mean"] for r in rows if r.get("mean") is not None} for e, rows in raw.items()}
+
+            base = sources({**engine.cfg, "devices": [], "loads": []})
+            fine = await read(9, "5minute")
+            coarse = await read(KEEP_DAYS, "hour") if engine.filled != base else {}
+            count = engine.fill(fine, coarse, dt_util.now())
+        except Exception:
+            _LOGGER.warning("EMS: Der Verlauf von Home Assistant ist nicht lesbar, Lücken in der Statistik bleiben", exc_info=True)
+            return
+        engine.filled = base
+        if count:
+            await self.async_save()
+            self.async_send({"kind": "day"})
+
     async def async_save(self) -> None:
         engine = self.engine
         assert engine is not None
@@ -142,11 +171,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         """Erst jetzt sind alle Geräte da."""
         runtime.ready = True
         runtime.async_step()
+        await runtime.async_fill()
 
     # Vor dem Beenden von Home Assistant, solange die anderen Integrationen noch erreichbar sind
     entry.async_on_unload(hass.async_add_shutdown_job(HassJob(runtime.async_close, "EMS: Geräte zurückgeben")))
     entry.async_on_unload(async_at_started(hass, _started))
     entry.async_on_unload(async_track_time_interval(hass, runtime.async_step, timedelta(seconds=STEP_SECONDS)))
+    entry.async_on_unload(async_track_time_change(hass, runtime.async_fill, hour=0, minute=12, second=0))
     entry.async_on_unload(entry.add_update_listener(_async_updated))
     await panel_custom.async_register_panel(
         hass, frontend_url_path=PANEL_URL, webcomponent_name="haus-ems-app" + VERSION.replace(".", ""), sidebar_title=TITLE, sidebar_icon="mdi:home-lightning-bolt-outline",
@@ -162,6 +193,8 @@ async def _async_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
     runtime.engine.cfg = normalize(entry.options)
     if (before["sensors"], before["signs"]) != (runtime.engine.cfg["sensors"], runtime.engine.cfg["signs"]):
         runtime.engine.reset_signs()
+        runtime.async_step()
+        await runtime.async_fill()
     runtime.async_step()
 
 

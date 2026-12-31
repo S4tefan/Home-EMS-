@@ -339,7 +339,7 @@ class EMSPanel extends HTMLElement {
     const t = this.per === 'day' ? (o === 0 ? 'Heute' : o === -1 ? 'Gestern' : f(a, { weekday: 'long', day: 'numeric', month: 'long' })) : this.per === 'week' ? `${f(a, sh)} bis ${f(b, sh)}` : this.per === 'month' ? f(a, { month: 'long', year: 'numeric' }) : String(a.getFullYear());
     // Balken: [Beschriftung, Titel, Tage oder Stunde]
     const by = new Map(all.map(x => [x.date, x])), one = x => by.get(iso(x)), n = Math.round((b - a) / 864e5) + 1;
-    const bars = this.per === 'day' ? Array.from({ length: 24 }, (_, h) => [h % 6 ? '' : String(h), `${h} bis ${h + 1} Uhr`, days[0] ? [{ ...days[0], peak: 0, h: days[0].h.map((q, i) => i === h ? q : { pv: 0, use: 0, sun: 0, bat: 0, imp: 0, feed: 0, dev: {} }) }] : []])
+    const bars = this.per === 'day' ? Array.from({ length: 24 }, (_, h) => [h % 6 ? '' : String(h), `${h} bis ${h + 1} Uhr`, days[0]?.h.length === 24 ? [{ ...days[0], peak: 0, h: days[0].h.map((q, i) => i === h ? q : { pv: 0, use: 0, sun: 0, bat: 0, imp: 0, feed: 0, dev: {} }) }] : []])
       : this.per === 'year' ? Array.from({ length: 12 }, (_, i) => { const x = D(a.getFullYear(), i, 1); return [f(x, { month: 'narrow' }), f(x, { month: 'long' }), days.filter(q => +q.date.slice(5, 7) === i + 1)]; })
       : Array.from({ length: n }, (_, i) => { const x = D(a.getFullYear(), a.getMonth(), a.getDate() + i), q = one(x); return [this.per === 'week' ? f(x, { weekday: 'short' }) : (i + 1) % 5 ? '' : String(i + 1), f(x, { weekday: 'short', ...sh }), q ? [q] : []]; });
     return { t, days, bars, more: S.stats[0]?.date < from, part: days.length && this.per !== 'day' && days[0].date > from };
