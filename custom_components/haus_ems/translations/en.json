@@ -1,0 +1,195 @@
+{
+  "title": "EMS",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up EMS",
+        "description": "Only enter sensors the EMS should read.",
+        "data": {
+          "grid": "Grid power (W or kW)",
+          "sign_grid": "Grid sign",
+          "pv": "PV power (W or kW)",
+          "house": "House consumption, power (W or kW)",
+          "bat": "Battery power, one sensor (W or kW)",
+          "sign_bat": "Battery sign",
+          "batIn": "Battery charging, separate sensor (W or kW)",
+          "batOut": "Battery discharging, separate sensor (W or kW)",
+          "soc": "Battery state of charge (%)",
+          "loss": "Inverter losses (W or kW)"
+        },
+        "data_description": {
+          "bat": "One sensor for charging and discharging, with plus and minus.",
+          "batIn": "Only with separate sensors. Then leave battery power empty.",
+          "pv": "Multiple sensors are added up. If you have a total sensor, enter only that one.",
+          "house": "Total consumption including wallbox and boiler. Empty: calculated.",
+          "loss": "Empty: calculated if house consumption is measured."
+        }
+      }
+    },
+    "error": {
+      "soc_missing": "The battery also needs its state of charge.",
+      "need_power": "This is an energy sensor in kWh. Power in W or kW is needed here.",
+      "bat_double": "Either one sensor here or the two separate ones, not both.",
+      "bat_pair": "The second sensor is missing."
+    },
+    "abort": {
+      "single_instance_allowed": "EMS is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "messwerte": {
+        "title": "Measurements",
+        "description": "Only enter sensors the EMS should read.",
+        "data": {
+          "grid": "Grid power (W or kW)",
+          "sign_grid": "Grid sign",
+          "pv": "PV power (W or kW)",
+          "house": "House consumption, power (W or kW)",
+          "bat": "Battery power, one sensor (W or kW)",
+          "sign_bat": "Battery sign",
+          "batIn": "Battery charging, separate sensor (W or kW)",
+          "batOut": "Battery discharging, separate sensor (W or kW)",
+          "soc": "Battery state of charge (%)",
+          "loss": "Inverter losses (W or kW)"
+        },
+        "data_description": {
+          "bat": "One sensor for charging and discharging, with plus and minus.",
+          "batIn": "Only with separate sensors. Then leave battery power empty.",
+          "pv": "Multiple sensors are added up. If you have a total sensor, enter only that one.",
+          "house": "Total consumption including wallbox and boiler. Empty: calculated.",
+          "loss": "Empty: calculated if house consumption is measured."
+        }
+      },
+      "statistik": {
+        "title": "Statistics",
+        "description": "Where the kWh values come from. Empty fields are calculated.",
+        "data": {
+          "stat": "Statistics values",
+          "pv": "PV produced (kWh)",
+          "use": "House consumption (kWh)",
+          "imp": "Grid import (kWh)",
+          "feed": "Grid export (kWh)",
+          "chg": "Battery charged (kWh)",
+          "dis": "Battery discharged (kWh)",
+          "loss": "Losses (kWh)"
+        },
+        "data_description": {
+          "stat": "The sensors below only count with “From sensors”. They may reset at midnight or keep counting."
+        }
+      },
+      "geraet": {
+        "title": "Edit device",
+        "data": {
+          "geraet": "Device"
+        }
+      },
+      "entfernen": {
+        "title": "Remove devices",
+        "description": "Past statistics are kept.",
+        "data": {
+          "geraete": "Remove these devices"
+        }
+      },
+      "schaltgeraet": {
+        "title": "Switch a device on and off",
+        "description": "The EMS switches it on when there is enough surplus, and off otherwise.",
+        "data": {
+          "name": "Name",
+          "ents": "Switch",
+          "max": "Power in watts",
+          "meter": "Power sensor (W)"
+        },
+        "data_description": {
+          "ents": "Several switches always go on and off together.",
+          "max": "It switches on from this much surplus.",
+          "meter": "Optional. Empty: the power above is used."
+        }
+      },
+      "wallbox": {
+        "title": "Release wallbox",
+        "description": "The EMS only releases or blocks charging. The wallbox controls current and phases itself.",
+        "data": {
+          "name": "Name",
+          "entity": "What releases charging?",
+          "meter": "Power sensor (W)",
+          "car": "Car connected"
+        },
+        "data_description": {
+          "entity": "go-e: the “Force state” select. Others: the switch that allows charging.",
+          "car": "Optional, “Car state” for go-e."
+        }
+      },
+      "init": {
+        "title": "EMS",
+        "menu_options": {
+          "geraet": "Edit device",
+          "entfernen": "Remove devices",
+          "messwerte": "Measurements",
+          "statistik": "Statistics",
+          "neu": "Add device",
+          "strompreis": "Electricity price"
+        }
+      },
+      "neu": {
+        "title": "Add device",
+        "menu_options": {
+          "neu_schalten": "Switch a device on and off",
+          "neu_wallbox": "Release wallbox",
+          "neu_anzeige": "Display a device only"
+        }
+      },
+      "strompreis": {
+        "title": "Electricity price",
+        "description": "Only for the costs in the statistics. Without a sensor the fixed price from the EMS page applies.",
+        "data": {
+          "preis": "Electricity price sensor",
+          "einspeisung": "Feed-in price sensor"
+        }
+      },
+      "anzeige": {
+        "title": "Display a device only",
+        "description": "Power or energy is enough.",
+        "data": {
+          "name": "Name",
+          "meter": "Power sensor (W)",
+          "energy": "Energy sensor (kWh)"
+        },
+        "data_description": {
+          "energy": "Empty: calculated from power."
+        }
+      }
+    },
+    "error": {
+      "switch_double": "A switch is entered twice.",
+      "need_power": "This is an energy sensor in kWh. Power in W or kW is needed here.",
+      "need_energy": "This is a power sensor. An energy meter in kWh is needed here.",
+      "bat_double": "Either one sensor here or the two separate ones, not both.",
+      "bat_pair": "The second sensor is missing.",
+      "soc_missing": "The battery also needs its state of charge.",
+      "one_needed": "Enter at least power or energy.",
+      "switch_missing": "A switch is needed here.",
+      "no_charger": "This select has no “On” and “Off”. For go-e use “Force state”."
+    }
+  },
+  "selector": {
+    "sign_grid": {
+      "options": {
+        "plus": "Plus means import",
+        "minus": "Plus means export"
+      }
+    },
+    "sign_bat": {
+      "options": {
+        "plus": "Plus means charging",
+        "minus": "Plus means discharging"
+      }
+    },
+    "stat": {
+      "options": {
+        "calc": "Calculate",
+        "sensor": "From sensors"
+      }
+    }
+  }
+}

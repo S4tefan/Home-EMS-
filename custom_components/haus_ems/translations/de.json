@@ -1,0 +1,195 @@
+{
+  "title": "EMS",
+  "config": {
+    "step": {
+      "user": {
+        "title": "EMS einrichten",
+        "description": "Trag hier nur Sensoren ein, die das EMS lesen soll.",
+        "data": {
+          "grid": "Netzleistung (W oder kW)",
+          "sign_grid": "Vorzeichen Netz",
+          "pv": "PV-Leistung (W oder kW)",
+          "house": "Hausverbrauch, Leistung (W oder kW)",
+          "bat": "Akkuleistung, ein Sensor (W oder kW)",
+          "sign_bat": "Vorzeichen Akku",
+          "batIn": "Akku lädt, eigener Sensor (W oder kW)",
+          "batOut": "Akku entlädt, eigener Sensor (W oder kW)",
+          "soc": "Ladestand Akku (%)",
+          "loss": "Verluste vom Wechselrichter (W oder kW)"
+        },
+        "data_description": {
+          "bat": "Ein Sensor für Laden und Entladen, mit Plus und Minus.",
+          "batIn": "Nur, wenn es getrennte Sensoren gibt. Dann bleibt „Akkuleistung“ leer.",
+          "pv": "Mehrere Sensoren werden zusammengezählt. Gibt es schon einen Gesamt-Sensor, trag nur diesen ein.",
+          "house": "Der ganze Verbrauch, samt Wallbox und Boiler. Leer: Das EMS rechnet ihn aus.",
+          "loss": "Leer: Das EMS errechnet sie, wenn der Hausverbrauch gemessen wird."
+        }
+      }
+    },
+    "error": {
+      "soc_missing": "Zum Akku gehört auch der Ladestand.",
+      "need_power": "Das ist ein Energiesensor in kWh. Hier gehört die Leistung in W oder kW hinein.",
+      "bat_double": "Entweder ein Sensor hier oder die zwei getrennten, nicht beides.",
+      "bat_pair": "Es fehlt der zweite Sensor."
+    },
+    "abort": {
+      "single_instance_allowed": "Das EMS ist schon eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "messwerte": {
+        "title": "Messwerte",
+        "description": "Trag hier nur Sensoren ein, die das EMS lesen soll.",
+        "data": {
+          "grid": "Netzleistung (W oder kW)",
+          "sign_grid": "Vorzeichen Netz",
+          "pv": "PV-Leistung (W oder kW)",
+          "house": "Hausverbrauch, Leistung (W oder kW)",
+          "bat": "Akkuleistung, ein Sensor (W oder kW)",
+          "sign_bat": "Vorzeichen Akku",
+          "batIn": "Akku lädt, eigener Sensor (W oder kW)",
+          "batOut": "Akku entlädt, eigener Sensor (W oder kW)",
+          "soc": "Ladestand Akku (%)",
+          "loss": "Verluste vom Wechselrichter (W oder kW)"
+        },
+        "data_description": {
+          "bat": "Ein Sensor für Laden und Entladen, mit Plus und Minus.",
+          "batIn": "Nur, wenn es getrennte Sensoren gibt. Dann bleibt „Akkuleistung“ leer.",
+          "pv": "Mehrere Sensoren werden zusammengezählt. Gibt es schon einen Gesamt-Sensor, trag nur diesen ein.",
+          "house": "Der ganze Verbrauch, samt Wallbox und Boiler. Leer: Das EMS rechnet ihn aus.",
+          "loss": "Leer: Das EMS errechnet sie, wenn der Hausverbrauch gemessen wird."
+        }
+      },
+      "statistik": {
+        "title": "Statistik",
+        "description": "Woher die kWh kommen. Leere Felder errechnet das EMS selbst.",
+        "data": {
+          "stat": "Werte der Statistik",
+          "pv": "PV erzeugt (kWh)",
+          "use": "Hausverbrauch (kWh)",
+          "imp": "Netzbezug (kWh)",
+          "feed": "Einspeisung (kWh)",
+          "chg": "Akku geladen (kWh)",
+          "dis": "Akku entladen (kWh)",
+          "loss": "Verluste (kWh)"
+        },
+        "data_description": {
+          "stat": "Die Sensoren unten zählen nur bei „Aus Sensoren“. Sie dürfen um Mitternacht auf 0 gehen oder immer weiterzählen."
+        }
+      },
+      "geraet": {
+        "title": "Gerät bearbeiten",
+        "data": {
+          "geraet": "Gerät"
+        }
+      },
+      "entfernen": {
+        "title": "Geräte entfernen",
+        "description": "Die bisherige Statistik bleibt erhalten.",
+        "data": {
+          "geraete": "Diese Geräte entfernen"
+        }
+      },
+      "schaltgeraet": {
+        "title": "Gerät ein- und ausschalten",
+        "description": "Das EMS schaltet es ein, wenn der Überschuss reicht, und sonst wieder aus.",
+        "data": {
+          "name": "Name",
+          "ents": "Schalter",
+          "max": "Leistung in Watt",
+          "meter": "Leistungssensor (W)"
+        },
+        "data_description": {
+          "ents": "Mehrere Schalter gehen immer gemeinsam ein und aus.",
+          "max": "Ab so viel Überschuss geht es ein.",
+          "meter": "Freiwillig. Leer: Das EMS rechnet mit der eingetragenen Leistung."
+        }
+      },
+      "wallbox": {
+        "title": "Wallbox freigeben",
+        "description": "Das EMS gibt das Laden nur frei oder sperrt es. Strom und Phasen regelt die Wallbox selbst.",
+        "data": {
+          "name": "Name",
+          "entity": "Womit wird freigegeben?",
+          "meter": "Leistungssensor (W)",
+          "car": "Auto angesteckt"
+        },
+        "data_description": {
+          "entity": "go-e: die Auswahl „Force state“. Andere: der Schalter, der das Laden erlaubt.",
+          "car": "Freiwillig, bei go-e „Car state“."
+        }
+      },
+      "init": {
+        "title": "EMS",
+        "menu_options": {
+          "geraet": "Gerät bearbeiten",
+          "entfernen": "Geräte entfernen",
+          "messwerte": "Messwerte",
+          "statistik": "Statistik",
+          "neu": "Gerät hinzufügen",
+          "strompreis": "Strompreis"
+        }
+      },
+      "neu": {
+        "title": "Gerät hinzufügen",
+        "menu_options": {
+          "neu_schalten": "Gerät ein- und ausschalten",
+          "neu_wallbox": "Wallbox freigeben",
+          "neu_anzeige": "Gerät nur anzeigen"
+        }
+      },
+      "strompreis": {
+        "title": "Strompreis",
+        "description": "Nur für die Kosten in der Statistik. Ohne Sensor gilt der feste Preis von der EMS-Seite unter Einrichtung.",
+        "data": {
+          "preis": "Strompreis-Sensor",
+          "einspeisung": "Sensor Einspeisepreis"
+        }
+      },
+      "anzeige": {
+        "title": "Gerät nur anzeigen",
+        "description": "Leistung oder Energie genügt.",
+        "data": {
+          "name": "Name",
+          "meter": "Leistungsanzeige (W)",
+          "energy": "Energieanzeige (kWh)"
+        },
+        "data_description": {
+          "energy": "Leer: Das EMS errechnet die kWh aus der Leistung."
+        }
+      }
+    },
+    "error": {
+      "switch_double": "Ein Schalter ist doppelt eingetragen.",
+      "need_power": "Das ist ein Energiesensor in kWh. Hier gehört die Leistung in W oder kW hinein.",
+      "need_energy": "Das ist ein Leistungssensor. Hier gehört ein Zähler in kWh hinein.",
+      "bat_double": "Entweder ein Sensor hier oder die zwei getrennten, nicht beides.",
+      "bat_pair": "Es fehlt der zweite Sensor.",
+      "soc_missing": "Zum Akku gehört auch der Ladestand.",
+      "one_needed": "Mindestens Leistung oder Energie eintragen.",
+      "switch_missing": "Hier fehlt noch der Schalter.",
+      "no_charger": "Diese Auswahl kennt kein „On“ und „Off“. Bei go-e heißt die richtige „Force state“."
+    }
+  },
+  "selector": {
+    "sign_grid": {
+      "options": {
+        "plus": "Plus heißt Bezug",
+        "minus": "Plus heißt Einspeisung"
+      }
+    },
+    "sign_bat": {
+      "options": {
+        "plus": "Plus heißt Laden",
+        "minus": "Plus heißt Entladen"
+      }
+    },
+    "stat": {
+      "options": {
+        "calc": "Selbst errechnen",
+        "sensor": "Aus Sensoren"
+      }
+    }
+  }
+}

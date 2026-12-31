@@ -1,0 +1,9 @@
+"""Konstanten."""
+
+DOMAIN = "haus_ems"
+VERSION = "4.0.0"
+TITLE = "EMS"
+STEP_SECONDS = 10
+STALE_SECONDS = 600
+KEEP_DAYS = 400
+KEEP_FINE = 31

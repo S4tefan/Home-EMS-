@@ -1,0 +1,15 @@
+{
+  "domain": "haus_ems",
+  "name": "EMS",
+  "after_dependencies": ["sun"],
+  "codeowners": ["@S4tefan"],
+  "config_flow": true,
+  "dependencies": ["frontend", "http", "panel_custom", "websocket_api"],
+  "documentation": "https://github.com/S4tefan/Home-EMS-",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/S4tefan/Home-EMS-/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "4.0.0"
+}

@@ -1,1 +1,44 @@
-# Home-EMS-
+# EMS für Home Assistant, Version 4.0.0
+
+Zeigt Energiefluss und Statistik, schaltet Geräte bei PV-Überschuss der Reihe nach ein und aus und gibt die Wallbox frei. Mehr nicht.
+
+## Umstieg von Version 3
+Nur den Ordner tauschen und neu starten. Das EMS in Home Assistant nicht löschen, dann bleiben Geräte, Reihenfolge, Messwerte und Statistik erhalten. Weggefallen sind Hausanschluss und Lastmanagement, Tarif-Zeitfenster und Gebührenliste, Prognose und Lernen. Beim Strompreis gibt es einen festen Preis oder einen Sensor, Gebühren und Steuer sollten darin schon enthalten sein.
+
+Benötigt Home Assistant 2026.12 oder neuer.
+
+## Installieren über HACS
+1. HACS → ⋮ → Benutzerdefinierte Repositories → `https://github.com/S4tefan/Home-EMS-` eintragen, Typ „Integration“.
+2. „EMS“ herunterladen und Home Assistant neu starten.
+3. Weiter wie unten ab Schritt 3.
+
+## Installieren von Hand
+1. Ordner `haus_ems` in Home Assistant nach `config/custom_components/` kopieren. Einen alten Ordner `haus_ems` vorher löschen.
+2. Home Assistant neu starten.
+3. Einstellungen → Geräte und Dienste → Integration hinzufügen → „EMS“.
+4. Netzleistung, PV-Leistung und, falls vorhanden, Akkuleistung und Ladestand eintragen.
+
+In der Seitenleiste erscheint „EMS“.
+
+## Geräte
+Hinter dem Zahnrad beim EMS: „Gerät hinzufügen“.
+
+- **Gerät ein- und ausschalten:** Schalter und Leistung in Watt. Mehrere Schalter gehen gemeinsam.
+- **Wallbox freigeben:** bei go-e die Auswahl „Force state“. Bei Automatik gibt das EMS frei (Neutral) oder sperrt (Off), Strom und Phasen regelt die go-e selbst. „Ein“ lädt sofort (On).
+- **Gerät nur anzeigen:** wird gemessen, aber nicht geschaltet.
+
+Ein neues Gerät steht auf „Aus“. Auf der EMS-Seite unter „Geräte“ schaltest du es auf Ein, Aus oder Automatik.
+
+## Reihenfolge
+Überschuss ist, was ins Netz eingespeist wird. Der Akku lädt also immer zuerst.
+
+Wird eingespeist, geht zuerst Nummer 1 ein, dann Nummer 2 und so weiter. Reicht der Rest für ein Gerät nicht, kommt das nächste dran, für das er reicht. Muss Strom aus Netz oder Akku dazukommen, geht das unterste zuerst aus. Abweichungen bis 150 W zählen nicht.
+
+## Probieren mit einem Schieberegler
+Trag unter „Messwerte“ als Netzleistung einen Zahlen-Helfer (`input_number`) ein. Minus heißt Einspeisung. Der Wert gilt dann genau als Überschuss, PV und Akku zählen nicht mit: −3000 schaltet Geräte bis zusammen 3000 W ein, 0 schaltet sie wieder aus. Die Geräte schalten dabei wirklich. Die Statistik zählt in dieser Zeit nicht. Danach wieder den echten Sensor eintragen.
+
+## Gut zu wissen
+- Eigene Automatisierungen, die dasselbe Gerät schalten, vorher abschalten.
+- Fehlen die Messwerte länger als zehn Minuten, gehen Geräte auf Automatik aus.
+- Beendest du Home Assistant oder löschst du das EMS, gehen gesteuerte Geräte aus und die go-e auf Neutral. Steht die go-e auf „Aus“, bleibt sie gesperrt.
+- Stürzt Home Assistant ab, bleibt alles, wie es zuletzt war. Thermostate und Schutzeinrichtungen müssen deshalb unabhängig vom EMS funktionieren.
