@@ -9,7 +9,7 @@ from datetime import datetime
 from typing import Any
 
 from . import core, history
-from .const import KEEP_DAYS, KEEP_FINE, STALE_SECONDS
+from .const import CHARGE_PART, FORECAST_PART, KEEP_DAYS, KEEP_FINE, RESERVE, STALE_SECONDS
 from .control import Planner
 from .sources import Getter, is_on, kwh, number, price, watts
 
@@ -69,6 +69,9 @@ class Engine:
         self.steady = False  # genug gültige Messwerte zum Schalten
         self._bad: datetime | None = None
         self._soc = 50.0
+        self._early = False  # Geräte dürfen vor dem Akku laufen
+        self._yield = False  # und müssen ihm jetzt wieder weichen
+        self.proof: dict[str, Any] = run.get("proof") or {}  # Vorhersage und wirkliche Erzeugung heute
         self.filled: list[str] = run.get("filled") or []  # Sensoren, deren ganzer Verlauf schon übernommen ist
         sign = run.get("sign") or {}
         self._fix = sign["fix"] if sign.get("for") == self._sign_key() else [1, 1]  # erkannte Vorzeichen von Netz und Akku, falls sie verkehrt eingestellt sind
@@ -307,15 +310,56 @@ class Engine:
             self.days = long_term([*(d for d in self.days if d["date"] != day["date"]), _round({k: v for k, v in day.items() if k != "q"})])
         self.day_done = True
 
+    def _ahead(self, m: dict, now: datetime, gear: list[dict]) -> dict[str, Any] | None:
+        """Bekommt die Sonne den Akku heute ohnehin voll? Dann dürfen die Geräte schon vor ihm laufen.
+
+        Gerechnet wird laufend neu: Was von der Vorhersage übrig bleibt, wenn Haus und Akku versorgt sind.
+        """
+        size, entity = self.cfg["akku"], self.cfg["sensors"]["forecast"]
+        rest = kwh(self.get(entity)) if size and entity and m["hasBat"] and not m["test"] else None
+        if rest is None or m["soc"] is None:
+            self._early = self._yield = False
+            return None
+        # Üblicher Verbrauch in den Sonnenstunden, die heute noch kommen, ohne unsere Geräte
+        ids, past, t = {d["id"] for d in gear}, [d for d in self.days if len(d["h"]) == 24][-7:], now.hour + now.minute / 60
+        if past:
+            use = 0.0
+            for h in range(now.hour, 24):
+                if sum(d["h"][h]["pv"] for d in past) > 0.1 * len(past):
+                    use += (min(1.0, h + 1 - t)) * sum(max(0.0, d["h"][h]["use"] - sum(w for i, w in d["h"][h]["dev"].items() if i in ids)) for d in past) / len(past)
+        else:
+            use = max(0.0, m["use"] - sum(m["dev"][i] or 0 for i in ids)) / 1000 * max(0.0, 17 - t)
+        # Hält die Sonne heute, was versprochen war? Verglichen wird, seit wann beides mitläuft
+        k, date = self.proof, now.strftime("%Y-%m-%d")
+        if k.get("date") != date:
+            k = self.proof = {"date": date, "rest": rest, "said": 0.0, "got": 0.0, "at": now.timestamp()}
+        dt = now.timestamp() - k["at"]
+        if dt >= 60:
+            gone = k["rest"] - rest
+            if dt <= 600 and 0 <= gone <= 0.5 * dt / 60:  # größere Sprünge sind eine neue Vorhersage
+                k["said"] += gone
+                k["got"] += m["pv"] / 1000 * dt / 3600
+            k.update(rest=rest, at=now.timestamp())
+        sure = k["said"] >= 1.5
+        part = FORECAST_PART * min(1.0, k["got"] / k["said"]) if sure else 0.0
+        need = size * max(0.0, 100 - m["soc"]) / 100 / CHARGE_PART
+        spare = rest * part - use - need - RESERVE
+        early = m["valid"] and spare > (0 if self._early else 1)
+        # Ist der Vorsprung aufgebraucht, müssen früh gestartete Geräte dem Akku wieder Platz machen
+        self._yield = not early and (self._early or self._yield) and any((m["dev"][i] or 0) > 30 for i in ids & self.live)
+        self._early = early
+        return {"on": self._early, "rest": rest, "use": use, "need": need, "spare": spare, "part": part, "sure": sure}
+
     def _free(self, m: dict, mine: list[dict]) -> float:
         """Überschuss ist, was eingespeist wird, dazu was eigene Geräte davon gerade schon nutzen. Der Akku lädt vorher.
 
+        Wird der Akku heute sicher voll, zählt auch dazu, was er gerade lädt.
         Kommt der Strom aus dem Netz oder aus dem Akku, ist es zu wenig. Kleine Schwankungen um null zählen nicht.
         """
-        net = -m["grid"] - max(0.0, -m["bat"])
+        net = -m["grid"] + (m["bat"] if self._early else min(0.0, m["bat"]))
         if -150 < net < 0:
             net = 0.0
-        for d in mine:
+        for d in () if self._yield else mine:
             w, run = m["dev"][d["id"]] or 0, self.planner.run.get(d["id"], {})
             on = d["type"] == "switch" and w > 30
             net += max(w, run.get("p") or 0) if on else w  # ein 1000-W-Gerät, das 950 W zieht, gilt als 1000 W
@@ -396,6 +440,7 @@ class Engine:
         self.steady = gone or self._good >= 3
         delay = (cfg["delayOn"], cfg["delayOff"]) if m["test"] else (max(1, cfg["delayOn"]), max(1, cfg["delayOff"]))
         # Mit Schieberegler steht genau das für die Geräte bereit, was er an Einspeisung zeigt
+        ahead = self._ahead(m, now, gear)
         free = -m["grid"] if m["test"] else self._free(m, [d for d in gear if d["id"] in self.live])
         blocked = self._blocked(m, rt, stamp) if m["valid"] else set()
         plan = core.decide(gear, free, m["valid"], rt, blocked, stamp, delay, self.mem if m["valid"] or gone else {})
@@ -410,6 +455,7 @@ class Engine:
         si = int(minute // 5)
         self.view = _round({
             "min": minute, "valid": m["valid"], "test": m["test"], "pv": m["pv"], "house": m["use"], "grid": m["grid"], "surplus": max(0.0, -m["grid"]),
+            "free": free, "ahead": ahead,
             "out": out, "rt": rt, "ctl": self.info, "own": {x["id"]: m["dev"][x["id"]] or 0 for x in cfg["loads"]}, "cfg": cfg,
             "today": day, "slot": [si, self.s[si]], "sign": [t for t, f in zip(("Netz", "Akku"), self._fix) if f < 0], "problems": self.problems,
         }, 3)
@@ -418,7 +464,7 @@ class Engine:
     # --- Speichern ---------------------------------------------------------------
 
     def save_run(self) -> dict[str, Any]:
-        return _round({"today": self.today, "s": self.s, "filled": self.filled, "sign": {"for": self._sign_key(), "fix": self._fix}, "keep": self.keep, "count": self.count, "quarter": self.quarter}, 5)
+        return _round({"today": self.today, "s": self.s, "filled": self.filled, "proof": self.proof, "sign": {"for": self._sign_key(), "fix": self._fix}, "keep": self.keep, "count": self.count, "quarter": self.quarter}, 5)
 
     def save_days(self) -> dict[str, Any]:
         return {"days": self.days}

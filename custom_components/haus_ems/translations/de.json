@@ -15,14 +15,18 @@
           "batIn": "Akku lädt, eigener Sensor (W oder kW)",
           "batOut": "Akku entlädt, eigener Sensor (W oder kW)",
           "soc": "Ladestand Akku (%)",
-          "loss": "Verluste vom Wechselrichter (W oder kW)"
+          "loss": "Verluste vom Wechselrichter (W oder kW)",
+          "forecast": "PV-Vorhersage, Rest heute (kWh)",
+          "akku": "Akkugröße (kWh)"
         },
         "data_description": {
           "bat": "Ein Sensor für Laden und Entladen, mit Plus und Minus.",
           "batIn": "Nur, wenn es getrennte Sensoren gibt. Dann bleibt „Akkuleistung“ leer.",
           "pv": "Mehrere Sensoren werden zusammengezählt. Gibt es schon einen Gesamt-Sensor, trag nur diesen ein.",
           "house": "Der ganze Verbrauch, samt Wallbox und Boiler. Leer: Das EMS rechnet ihn aus.",
-          "loss": "Leer: Das EMS errechnet sie, wenn der Hausverbrauch gemessen wird."
+          "loss": "Leer: Das EMS errechnet sie, wenn der Hausverbrauch gemessen wird.",
+          "forecast": "Freiwillig, der Sensor „Rest heute“. Wird der Akku laut Vorhersage ohnehin voll, dürfen die Geräte schon vor ihm laufen. Leer: Der Akku geht immer vor.",
+          "akku": "Gehört zur Vorhersage: So viel passt in den Akku."
         }
       }
     },
@@ -30,7 +34,10 @@
       "soc_missing": "Zum Akku gehört auch der Ladestand.",
       "need_power": "Das ist ein Energiesensor in kWh. Hier gehört die Leistung in W oder kW hinein.",
       "bat_double": "Entweder ein Sensor hier oder die zwei getrennten, nicht beides.",
-      "bat_pair": "Es fehlt der zweite Sensor."
+      "bat_pair": "Es fehlt der zweite Sensor.",
+      "akku_missing": "Zur Vorhersage gehört auch die Akkugröße.",
+      "forecast_bat": "Die Vorhersage hilft nur, wenn es einen Akku gibt.",
+      "need_energy": "Das ist ein Leistungssensor. Hier gehört ein Zähler in kWh hinein."
     },
     "abort": {
       "single_instance_allowed": "Das EMS ist schon eingerichtet."
@@ -51,14 +58,18 @@
           "batIn": "Akku lädt, eigener Sensor (W oder kW)",
           "batOut": "Akku entlädt, eigener Sensor (W oder kW)",
           "soc": "Ladestand Akku (%)",
-          "loss": "Verluste vom Wechselrichter (W oder kW)"
+          "loss": "Verluste vom Wechselrichter (W oder kW)",
+          "forecast": "PV-Vorhersage, Rest heute (kWh)",
+          "akku": "Akkugröße (kWh)"
         },
         "data_description": {
           "bat": "Ein Sensor für Laden und Entladen, mit Plus und Minus.",
           "batIn": "Nur, wenn es getrennte Sensoren gibt. Dann bleibt „Akkuleistung“ leer.",
           "pv": "Mehrere Sensoren werden zusammengezählt. Gibt es schon einen Gesamt-Sensor, trag nur diesen ein.",
           "house": "Der ganze Verbrauch, samt Wallbox und Boiler. Leer: Das EMS rechnet ihn aus.",
-          "loss": "Leer: Das EMS errechnet sie, wenn der Hausverbrauch gemessen wird."
+          "loss": "Leer: Das EMS errechnet sie, wenn der Hausverbrauch gemessen wird.",
+          "forecast": "Freiwillig, der Sensor „Rest heute“. Wird der Akku laut Vorhersage ohnehin voll, dürfen die Geräte schon vor ihm laufen. Leer: Der Akku geht immer vor.",
+          "akku": "Gehört zur Vorhersage: So viel passt in den Akku."
         }
       },
       "statistik": {
@@ -169,7 +180,9 @@
       "soc_missing": "Zum Akku gehört auch der Ladestand.",
       "one_needed": "Mindestens Leistung oder Energie eintragen.",
       "switch_missing": "Hier fehlt noch der Schalter.",
-      "no_charger": "Diese Auswahl kennt kein „On“ und „Off“. Bei go-e heißt die richtige „Force state“."
+      "no_charger": "Diese Auswahl kennt kein „On“ und „Off“. Bei go-e heißt die richtige „Force state“.",
+      "akku_missing": "Zur Vorhersage gehört auch die Akkugröße.",
+      "forecast_bat": "Die Vorhersage hilft nur, wenn es einen Akku gibt."
     }
   },
   "selector": {

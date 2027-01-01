@@ -15,14 +15,18 @@
           "batIn": "Battery charging, separate sensor (W or kW)",
           "batOut": "Battery discharging, separate sensor (W or kW)",
           "soc": "Battery state of charge (%)",
-          "loss": "Inverter losses (W or kW)"
+          "loss": "Inverter losses (W or kW)",
+          "forecast": "PV forecast, remaining today (kWh)",
+          "akku": "Battery size (kWh)"
         },
         "data_description": {
           "bat": "One sensor for charging and discharging, with plus and minus.",
           "batIn": "Only with separate sensors. Then leave battery power empty.",
           "pv": "Multiple sensors are added up. If you have a total sensor, enter only that one.",
           "house": "Total consumption including wallbox and boiler. Empty: calculated.",
-          "loss": "Empty: calculated if house consumption is measured."
+          "loss": "Empty: calculated if house consumption is measured.",
+          "forecast": "Optional, the “remaining today” sensor. If the battery will fill up anyway, devices may run before it. Empty: the battery always comes first.",
+          "akku": "Needed with the forecast: the capacity of the battery."
         }
       }
     },
@@ -30,7 +34,10 @@
       "soc_missing": "The battery also needs its state of charge.",
       "need_power": "This is an energy sensor in kWh. Power in W or kW is needed here.",
       "bat_double": "Either one sensor here or the two separate ones, not both.",
-      "bat_pair": "The second sensor is missing."
+      "bat_pair": "The second sensor is missing.",
+      "akku_missing": "The forecast also needs the battery size.",
+      "forecast_bat": "The forecast only helps with a battery.",
+      "need_energy": "This is a power sensor. An energy meter in kWh is needed here."
     },
     "abort": {
       "single_instance_allowed": "EMS is already set up."
@@ -51,14 +58,18 @@
           "batIn": "Battery charging, separate sensor (W or kW)",
           "batOut": "Battery discharging, separate sensor (W or kW)",
           "soc": "Battery state of charge (%)",
-          "loss": "Inverter losses (W or kW)"
+          "loss": "Inverter losses (W or kW)",
+          "forecast": "PV forecast, remaining today (kWh)",
+          "akku": "Battery size (kWh)"
         },
         "data_description": {
           "bat": "One sensor for charging and discharging, with plus and minus.",
           "batIn": "Only with separate sensors. Then leave battery power empty.",
           "pv": "Multiple sensors are added up. If you have a total sensor, enter only that one.",
           "house": "Total consumption including wallbox and boiler. Empty: calculated.",
-          "loss": "Empty: calculated if house consumption is measured."
+          "loss": "Empty: calculated if house consumption is measured.",
+          "forecast": "Optional, the “remaining today” sensor. If the battery will fill up anyway, devices may run before it. Empty: the battery always comes first.",
+          "akku": "Needed with the forecast: the capacity of the battery."
         }
       },
       "statistik": {
@@ -169,7 +180,9 @@
       "soc_missing": "The battery also needs its state of charge.",
       "one_needed": "Enter at least power or energy.",
       "switch_missing": "A switch is needed here.",
-      "no_charger": "This select has no “On” and “Off”. For go-e use “Force state”."
+      "no_charger": "This select has no “On” and “Off”. For go-e use “Force state”.",
+      "akku_missing": "The forecast also needs the battery size.",
+      "forecast_bat": "The forecast only helps with a battery."
     }
   },
   "selector": {

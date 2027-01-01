@@ -9,9 +9,9 @@ from typing import Any
 
 DEFAULTS: dict[str, Any] = {
     "delayOn": 5, "delayOff": 10,
-    "sensors": {"grid": "", "pv": [], "bat": "", "batIn": "", "batOut": "", "soc": "", "house": "", "loss": "", "stat": "calc",
+    "sensors": {"grid": "", "pv": [], "bat": "", "batIn": "", "batOut": "", "soc": "", "house": "", "loss": "", "forecast": "", "stat": "calc",
                 "day": {"pv": "", "use": "", "imp": "", "feed": "", "chg": "", "dis": "", "loss": ""}},
-    "signs": {"grid": 1, "bat": 1},
+    "signs": {"grid": 1, "bat": 1}, "akku": 0,  # Akkugröße in kWh, nur zusammen mit der Vorhersage
     "price": {"buy": 25, "feed": 7, "buySensor": "", "feedSensor": ""},  # ct/kWh, nur für die Kosten in der Statistik
     "bills": [], "loads": [], "devices": [],
 }

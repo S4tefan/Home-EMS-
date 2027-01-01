@@ -1,4 +1,4 @@
-# EMS für Home Assistant, Version 4.0.1
+# EMS für Home Assistant, Version 4.1.0
 
 Zeigt Energiefluss und Statistik, schaltet Geräte bei PV-Überschuss der Reihe nach ein und aus und gibt die Wallbox frei. Mehr nicht.
 
@@ -36,6 +36,14 @@ Wird eingespeist, geht zuerst Nummer 1 ein, dann Nummer 2 und so weiter. Reicht 
 
 ## Probieren mit einem Schieberegler
 Trag unter „Messwerte“ als Netzleistung einen Zahlen-Helfer (`input_number`) ein. Minus heißt Einspeisung. Der Wert gilt dann genau als Überschuss, PV und Akku zählen nicht mit: −3000 schaltet Geräte bis zusammen 3000 W ein, 0 schaltet sie wieder aus. Die Geräte schalten dabei wirklich. Die Statistik zählt in dieser Zeit nicht. Danach wieder den echten Sensor eintragen.
+
+## Mit PV-Vorhersage
+Freiwillig, unter „Messwerte“: der Sensor „Rest heute“ einer PV-Vorhersage in kWh und die Akkugröße. Wird der Akku heute ohnehin voll, dürfen die Geräte schon vor ihm laufen, statt dass später eingespeist wird.
+
+- Das EMS vergleicht den Tag über, ob die Sonne hält, was vorhergesagt war, und rechnet entsprechend vorsichtig. Bis dahin geht der Akku vor.
+- Die Geräte nutzen auch dann nur Strom, der gerade von der Sonne übrig ist, nie Strom aus Netz oder Akku.
+- Reicht es nicht mehr für beides, weichen die Geräte dem Akku.
+- Sind die Felder leer oder liefert die Vorhersage nichts, geht der Akku immer vor.
 
 ## Statistik und Langzeitspeicher
 Das EMS löscht keine Tage. Die letzten 400 Tage sind mit jeder Stunde gespeichert, die letzten 31 zusätzlich alle fünf Minuten, ältere Tage bleiben als Tagessumme. So lassen sich auch Jahre vergleichen.

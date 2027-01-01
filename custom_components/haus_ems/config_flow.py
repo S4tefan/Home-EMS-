@@ -49,14 +49,16 @@ def _measure_schema(c: dict) -> vol.Schema:
         _opt("bat", s["bat"]): _entity(), _req("sign_bat", "plus" if g["bat"] > 0 else "minus"): _choice("sign_bat", ["plus", "minus"]),
         _opt("batIn", s["batIn"]): _entity(), _opt("batOut", s["batOut"]): _entity(),
         _opt("soc", s["soc"]): _entity(), _opt("loss", s["loss"]): _entity(),
+        _opt("forecast", s["forecast"]): _entity(["sensor"]), _opt("akku", c["akku"] or None): _number(0, 500, "kWh", 0.1),
     })
 
 
 def _measure_apply(c: dict, u: dict) -> None:
     s = c["sensors"]
-    for k in ("grid", "house", "bat", "batIn", "batOut", "soc", "loss"):
+    for k in ("grid", "house", "bat", "batIn", "batOut", "soc", "loss", "forecast"):
         s[k] = u.get(k) or ""
     s["pv"] = u.get("pv") or []
+    c["akku"] = float(u.get("akku") or 0)
     for k in ("grid", "bat"):
         c["signs"][k] = 1 if u["sign_" + k] == "plus" else -1
 
@@ -81,6 +83,12 @@ def _measure_errors(hass: Any, u: dict) -> dict[str, str]:
         out["batOut" if one else "batIn"] = "bat_pair"
     if (u.get("bat") or one or two) and not u.get("soc"):
         out["soc"] = "soc_missing"
+    if u.get("forecast"):
+        out.update(_unit_errors(hass, u, ("forecast",), ("W", "kW", "MW"), "need_energy"))
+        if not u.get("akku"):
+            out["akku"] = "akku_missing"
+        if not (u.get("bat") or one):
+            out["forecast"] = "forecast_bat"
     return out
 
 
