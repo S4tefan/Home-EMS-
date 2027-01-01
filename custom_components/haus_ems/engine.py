@@ -382,7 +382,7 @@ class Engine:
                 out.add(i)
         return out
 
-    def _control(self, gear: list[dict], plan: dict[str, dict], minute: float, delay: tuple[float, float]) -> dict[str, dict]:
+    def _control(self, gear: list[dict], plan: dict[str, dict], minute: float, delay: tuple[float, float], slack: float) -> dict[str, dict]:
         """Ein oder Aus je Gerät. Liefert den Stand für die Oberfläche."""
         self.jobs, self.off, info = {}, {}, {}
         for d in gear:
@@ -396,7 +396,7 @@ class Engine:
                     self.off[i] = self.planner.values(d, "off")
             mem = self.mem.get(i) or {}
             wait = None if not on or mem.get("since") is None else round(max(0, delay[1 if mem["on"] else 0] - minute + mem["since"]), 1)
-            info[i] = {"on": on, "why": issue, "wait": wait, "need": core.need(d)}
+            info[i] = {"on": on, "why": issue, "wait": wait, "need": core.start(d, slack)}
         return info
 
     # --- Ein Schritt -------------------------------------------------------------
@@ -442,10 +442,12 @@ class Engine:
         # Mit Schieberegler steht genau das für die Geräte bereit, was er an Einspeisung zeigt
         ahead = self._ahead(m, now, gear)
         free = -m["grid"] if m["test"] else self._free(m, [d for d in gear if d["id"] in self.live])
+        # Was der Akku gerade lädt, darf ein Gerät bis zur eingestellten Grenze mitnehmen
+        slack = 0.0 if self._early or self._yield else min(cfg["slack"], max(0.0, m["bat"]))
         blocked = self._blocked(m, rt, stamp) if m["valid"] else set()
-        plan = core.decide(gear, free, m["valid"], rt, blocked, stamp, delay, self.mem if m["valid"] or gone else {})
+        plan = core.decide(gear, free, m["valid"], rt, blocked, stamp, delay, self.mem if m["valid"] or gone else {}, slack)
         if m["valid"] or gone:
-            self.info = self._control(gear, plan, stamp, delay)
+            self.info = self._control(gear, plan, stamp, delay, slack)
 
         # Anzeige: gemessene Leistung in `power`, der Plan daneben
         out = {}

@@ -9,6 +9,7 @@ from typing import Any
 
 DEFAULTS: dict[str, Any] = {
     "delayOn": 5, "delayOff": 10,
+    "slack": 300,  # so viel Watt darf ein Gerät dem ladenden Akku wegnehmen, wenn ihm nur mehr das fehlt
     "sensors": {"grid": "", "pv": [], "bat": "", "batIn": "", "batOut": "", "soc": "", "house": "", "loss": "", "forecast": "", "stat": "calc",
                 "day": {"pv": "", "use": "", "imp": "", "feed": "", "chg": "", "dis": "", "loss": ""}},
     "signs": {"grid": 1, "bat": 1}, "akku": 0,  # Akkugröße in kWh, nur zusammen mit der Vorhersage
@@ -77,7 +78,7 @@ def new_device(cfg: dict, kind: str) -> dict[str, Any]:
 
 # --- Änderungen aus der Oberfläche -------------------------------------------------
 
-_NUM = {r"delay(On|Off)": (0, 30), r"devices\.d\d+\.hours": (1, 24), r"price\.(buy|feed)": (0, 200)}
+_NUM = {r"delay(On|Off)": (0, 30), "slack": (0, 2000), r"devices\.d\d+\.hours": (1, 24), r"price\.(buy|feed)": (0, 200)}
 _MODE = r"devices\.d\d+\.mode"
 _DATE = r"\d{4}-\d\d-\d\d"
 

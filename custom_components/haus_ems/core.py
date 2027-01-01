@@ -11,6 +11,11 @@ def need(d: dict) -> float:
     return WB_MIN if d["type"] == "wallbox" else d.get("max") or 0
 
 
+def start(d: dict, slack: float) -> float:
+    """Ab so viel Überschuss geht es ein. Lädt der Akku, darf bis zu `slack` fehlen, aber nie mehr als die Hälfte."""
+    return need(d) - min(slack, need(d) / 2)
+
+
 def charge(free: float) -> float:
     """So viel davon nimmt die Wallbox: ganze Ampere, dreiphasig ab 6 A je Phase. Der Rest bleibt für die Geräte darunter."""
     return min(free // 690 * 690, WB_MAX) if free >= 4140 else min(free // 230 * 230, 3680)
@@ -23,8 +28,11 @@ def ready(d: dict, r: dict) -> bool:
     return d["hours"] >= 24 or r["run"] < d["hours"] * 60
 
 
-def decide(devices: list[dict], free: float, valid: bool, rt: dict[str, dict], blocked: set[str], now: float, delay: tuple[float, float], mem: dict) -> dict[str, dict]:
-    """Ein Regelschritt. `devices` in der Reihenfolge, `free` ist der Überschuss samt eigenen Geräten, `mem` wird fortgeschrieben."""
+def decide(devices: list[dict], free: float, valid: bool, rt: dict[str, dict], blocked: set[str], now: float, delay: tuple[float, float], mem: dict, slack: float = 0) -> dict[str, dict]:
+    """Ein Regelschritt. `devices` in der Reihenfolge, `free` ist der Überschuss samt eigenen Geräten, `mem` wird fortgeschrieben.
+
+    `slack`: so viel darf fehlen, weil der Akku gerade lädt und dann eben langsamer lädt.
+    """
     if not valid:
         mem.clear()
         return {d["id"]: {"power": need(d) if d["mode"] == "on" else 0, "src": "safe"} for d in devices}
@@ -45,7 +53,7 @@ def decide(devices: list[dict], free: float, valid: bool, rt: dict[str, dict], b
             out[i] = {"power": 0, "src": "idle"}
             continue
         low = need(d)
-        want = 0 if not low or free < low else charge(free) if d["type"] == "wallbox" else low
+        want = 0 if not low or free < start(d, slack) else max(low, charge(free)) if d["type"] == "wallbox" else low
         m = mem.setdefault(i, {"on": False, "since": None})
         if (want > 0) == m["on"]:
             m["since"] = None

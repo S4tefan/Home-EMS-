@@ -1,7 +1,7 @@
 """Konstanten."""
 
 DOMAIN = "haus_ems"
-VERSION = "4.1.0"
+VERSION = "4.2.0"
 TITLE = "EMS"
 STEP_SECONDS = 10
 STALE_SECONDS = 600

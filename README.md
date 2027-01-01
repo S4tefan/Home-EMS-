@@ -1,4 +1,4 @@
-# EMS für Home Assistant, Version 4.1.0
+# EMS für Home Assistant, Version 4.2.0
 
 Zeigt Energiefluss und Statistik, schaltet Geräte bei PV-Überschuss der Reihe nach ein und aus und gibt die Wallbox frei. Mehr nicht.
 
@@ -30,9 +30,11 @@ Hinter dem Zahnrad beim EMS: „Gerät hinzufügen“.
 Ein neues Gerät steht auf „Aus“. Auf der EMS-Seite unter „Geräte“ schaltest du es auf Ein, Aus oder Automatik.
 
 ## Reihenfolge
-Überschuss ist, was ins Netz eingespeist wird. Der Akku lädt also immer zuerst.
+Überschuss ist, was ins Netz eingespeist wird. Der Akku lädt also zuerst.
 
 Wird eingespeist, geht zuerst Nummer 1 ein, dann Nummer 2 und so weiter. Reicht der Rest für ein Gerät nicht, kommt das nächste dran, für das er reicht. Muss Strom aus Netz oder Akku dazukommen, geht das unterste zuerst aus. Abweichungen bis 150 W zählen nicht.
+
+Lädt der Akku gerade und fehlt einem Gerät nur mehr wenig zum Start, darf es trotzdem starten, und der Akku lädt mit weniger Leistung. Die Grenze stellst du unter „Einrichtung“ ein (Vorgabe 300 W, 0 schaltet es ab). Bei kleinen Geräten gilt höchstens die Hälfte ihrer Leistung.
 
 ## Probieren mit einem Schieberegler
 Trag unter „Messwerte“ als Netzleistung einen Zahlen-Helfer (`input_number`) ein. Minus heißt Einspeisung. Der Wert gilt dann genau als Überschuss, PV und Akku zählen nicht mit: −3000 schaltet Geräte bis zusammen 3000 W ein, 0 schaltet sie wieder aus. Die Geräte schalten dabei wirklich. Die Statistik zählt in dieser Zeit nicht. Danach wieder den echten Sensor eintragen.
